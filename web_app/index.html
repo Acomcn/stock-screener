@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>A股智能选股</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+            <h1>A股智能选股</h1>
+            <p class="subtitle">主力资金 · 技术指标 · 智能筛选</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="screen">选股</button>
+            <button class="tab" data-tab="results">结果</button>
+            <button class="tab" data-tab="data">数据</button>
+            <button class="tab" data-tab="settings">设置</button>
+        </div>
+
+        <!-- 选股页面 -->
+        <div id="tab-screen" class="tab-content active">
+            <div class="card">
+                <h2>筛选条件</h2>
+                <div class="condition-list">
+                    <label class="condition">
+                        <input type="checkbox" checked data-condition="kdj">
+                        <span class="checkmark"></span>
+                        <div class="condition-info">
+                            <span class="condition-name">KDJ超卖</span>
+                            <span class="condition-desc">J值 &lt; <input type="number" id="kdj-threshold" value="13" class="small-input"></span>
+                        </div>
+                    </label>
+                    <label class="condition">
+                        <input type="checkbox" checked data-condition="macd">
+                        <span class="checkmark"></span>
+                        <div class="condition-info">
+                            <span class="condition-name">MACD趋势向上</span>
+                            <span class="condition-desc">DIF &gt; 0</span>
+                        </div>
+                    </label>
+                    <label class="condition">
+                        <input type="checkbox" checked data-condition="trend">
+                        <span class="checkmark"></span>
+                        <div class="condition-info">
+                            <span class="condition-name">趋势线多头</span>
+                            <span class="condition-desc">短期趋势线 &gt; 多空线</span>
+                        </div>
+                    </label>
+                    <label class="condition">
+                        <input type="checkbox" checked data-condition="support">
+                        <span class="checkmark"></span>
+                        <div class="condition-info">
+                            <span class="condition-name">支撑有效</span>
+                            <span class="condition-desc">不连续两天跌破多空线</span>
+                        </div>
+                    </label>
+                    <label class="condition">
+                        <input type="checkbox" checked data-condition="volume">
+                        <span class="checkmark"></span>
+                        <div class="condition-info">
+                            <span class="condition-name">倍阳量柱</span>
+                            <span class="condition-desc">60天内量比≥1.8且上涨</span>
+                        </div>
+                    </label>
+                    <label class="condition">
+                        <input type="checkbox" checked data-condition="distribution">
+                        <span class="checkmark"></span>
+                        <div class="condition-info">
+                            <span class="condition-name">无出货形态</span>
+                            <span class="condition-desc">最高点未放巨量</span>
+                        </div>
+                    </label>
+                    <label class="condition">
+                        <input type="checkbox" checked data-condition="bullish">
+                        <span class="checkmark"></span>
+                        <div class="condition-info">
+                            <span class="condition-name">红肥绿瘦</span>
+                            <span class="condition-desc">近10天阳线 &gt; 阴线</span>
+                        </div>
+                    </label>
+                    <label class="condition">
+                        <input type="checkbox" checked data-condition="shrink">
+                        <span class="checkmark"></span>
+                        <div class="condition-info">
+                            <span class="condition-name">缩量洗盘</span>
+                            <span class="condition-desc">成交额 &lt; 5日均量1.5倍</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <button id="btn-screen" class="btn-primary">
+                <span class="btn-icon">&#9654;</span>
+                开始选股
+            </button>
+
+            <div id="loading" class="loading hidden">
+                <div class="spinner"></div>
+                <p>正在分析股票数据...</p>
+                <p class="loading-detail" id="loading-detail"></p>
+            </div>
+        </div>
+
+        <!-- 结果页面 -->
+        <div id="tab-results" class="tab-content">
+            <div class="card">
+                <div class="result-header">
+                    <h2>筛选结果</h2>
+                    <span class="result-count" id="result-count">0 只</span>
+                </div>
+                <div id="result-list" class="result-list">
+                    <div class="empty-state">
+                        <p>暂无选股结果</p>
+                        <p class="empty-hint">请先在"选股"页面运行筛选</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据页面 -->
+        <div id="tab-data" class="tab-content">
+            <div class="card">
+                <h2>数据状态</h2>
+                <div class="data-status-box">
+                    <div class="status-item">
+                        <span class="status-label">数据状态</span>
+                        <span id="data-status" class="status-value">检查中...</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">股票数量</span>
+                        <span id="data-count" class="status-value">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">数据日期</span>
+                        <span id="data-date" class="status-value">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>采集数据</h2>
+                <div class="source-select">
+                    <label class="source-option">
+                        <input type="radio" name="data-source" value="akshare" checked>
+                        <span class="source-card">
+                            <span class="source-name">AkShare</span>
+                            <span class="source-desc">免费，无需Token，推荐</span>
+                        </span>
+                    </label>
+                    <label class="source-option">
+                        <input type="radio" name="data-source" value="tushare">
+                        <span class="source-card">
+                            <span class="source-name">Tushare</span>
+                            <span class="source-desc">需要Token，数据稳定</span>
+                        </span>
+                    </label>
+                </div>
+
+                <div id="token-input-group" class="token-group hidden">
+                    <label>Tushare Token</label>
+                    <input type="text" id="tushare-token" placeholder="输入Tushare API Token" class="full-input">
+                </div>
+
+                <button id="btn-collect" class="btn-primary">
+                    <span class="btn-icon">&#8635;</span>
+                    开始采集
+                </button>
+
+                <div id="collect-progress" class="collect-progress hidden">
+                    <div class="progress-bar">
+                        <div class="progress-spinner"></div>
+                    </div>
+                    <p id="collect-status" class="collect-status-text">准备中...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>导入本地数据</h2>
+                <p class="card-desc">支持导入JSON格式的股票数据文件</p>
+                <button id="btn-import" class="btn-secondary">选择文件</button>
+            </div>
+        </div>
+
+        <!-- 设置页面 -->
+        <div id="tab-settings" class="tab-content">
+            <div class="card">
+                <h2>关于</h2>
+                <p class="about-text">A股智能选股 v2.0</p>
+                <p class="about-text">基于KDJ/MACD/均线等8项技术指标</p>
+                <p class="about-text small">仅供学习研究，不构成投资建议</p>
+            </div>
+        </div>
+
+        <div id="toast" class="toast hidden"></div>
+
+        <div id="stock-detail" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="detail-title"></h3>
+                    <button class="modal-close" id="detail-close">&times;</button>
+                </div>
+                <div class="modal-body" id="detail-body"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+version: '3'
+
+services:
+  stock-screener:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./stock_data:/app/stock_data
+    restart: always
