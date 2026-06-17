@@ -1,0 +1,7 @@
+stock_data/
+*.pkl
+*.csv
+__pycache__/
+*.pyc
+.env
+run_tushare.py

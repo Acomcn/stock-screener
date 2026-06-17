@@ -421,55 +421,35 @@ const App = {
     },
 
     async runScreen() {
-        if (!this.stockData || this.stockData.length === 0) {
-            this.showToast('请先采集或导入数据');
-            return;
-        }
-
         const conditions = this.getActiveConditions();
         const kdjThreshold = parseInt(document.getElementById('kdj-threshold').value) || 13;
 
         document.getElementById('btn-screen').disabled = true;
         document.getElementById('loading').classList.remove('hidden');
+        document.getElementById('loading-detail').textContent = '正在后端分析...';
 
-        const grouped = {};
-        for (const item of this.stockData) {
-            if (!grouped[item.ts_code]) {
-                grouped[item.ts_code] = {
-                    ts_code: item.ts_code,
-                    name: item.name,
-                    industry: item.industry,
-                    data: []
-                };
+        try {
+            const resp = await fetch(this.serverUrl + '/api/screen', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ conditions, kdj_threshold: kdjThreshold })
+            });
+            const data = await resp.json();
+
+            if (data.error) {
+                this.showToast(data.error);
+            } else {
+                this.results = data.results || [];
+                this.renderResults();
+                document.querySelector('[data-tab="results"]').click();
+                this.showToast(`筛选完成: ${this.results.length} 只股票`);
             }
-            grouped[item.ts_code].data.push(item);
-        }
-
-        const stocks = Object.values(grouped);
-        const total = stocks.length;
-        this.results = [];
-
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        for (let i = 0; i < total; i++) {
-            if (i % 100 === 0) {
-                document.getElementById('loading-detail').textContent = `分析中: ${i}/${total}`;
-                await new Promise(resolve => setTimeout(resolve, 0));
-            }
-            try {
-                const result = this.screenStock(stocks[i], conditions, kdjThreshold);
-                if (result) this.results.push(result);
-            } catch (e) {
-                continue;
-            }
+        } catch (e) {
+            this.showToast('选股请求失败: ' + e.message);
         }
 
         document.getElementById('btn-screen').disabled = false;
         document.getElementById('loading').classList.add('hidden');
-
-        this.renderResults();
-        document.querySelector('[data-tab="results"]').click();
-        this.showToast(`筛选完成: ${this.results.length} 只股票`);
     },
 
     renderResults() {

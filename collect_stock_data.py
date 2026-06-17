@@ -85,25 +85,27 @@ class AkShareSource:
     def get_daily(self, ts_code=None, trade_date=None, start_date=None, end_date=None):
         if ts_code:
             symbol = ts_code.split('.')[0]
-            sd = f"{start_date[:4]}{start_date[4:6]}{start_date[6:]}" if start_date else None
-            ed = f"{end_date[:4]}{end_date[4:6]}{end_date[6:]}" if end_date else None
-            try:
-                df = self.ak.stock_zh_a_hist(
-                    symbol=symbol, period='daily',
-                    start_date=sd, end_date=ed, adjust='qfq'
-                )
-                if df is None or len(df) == 0:
-                    return pd.DataFrame()
-                df = df.rename(columns={
-                    '日期': 'trade_date', '开盘': 'open', '收盘': 'close',
-                    '最高': 'high', '最低': 'low', '成交量': 'vol',
-                    '成交额': 'amount'
-                })
-                df['trade_date'] = pd.to_datetime(df['trade_date']).dt.strftime('%Y%m%d')
-                df['ts_code'] = ts_code
-                return df
-            except Exception:
-                return pd.DataFrame()
+            for attempt in range(3):
+                try:
+                    df = self.ak.stock_zh_a_hist(
+                        symbol=symbol, period='daily',
+                        start_date=start_date, end_date=end_date, adjust='qfq'
+                    )
+                    if df is None or len(df) == 0:
+                        return pd.DataFrame()
+                    df = df.rename(columns={
+                        '日期': 'trade_date', '开盘': 'open', '收盘': 'close',
+                        '最高': 'high', '最低': 'low', '成交量': 'vol',
+                        '成交额': 'amount'
+                    })
+                    df['trade_date'] = pd.to_datetime(df['trade_date']).dt.strftime('%Y%m%d')
+                    df['ts_code'] = ts_code
+                    return df
+                except Exception:
+                    if attempt < 2:
+                        time.sleep(1 + attempt)
+                    continue
+            return pd.DataFrame()
         return pd.DataFrame()
 
     def code_field(self):
